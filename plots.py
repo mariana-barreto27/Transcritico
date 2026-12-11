@@ -16,6 +16,7 @@ import pandas as pd
 from CoolProp.CoolProp import PropsSI
 
 from heat_exchangers import gas_cooler_profile, ihx_profile
+from plotstyle import COLORS, LINESTYLES, MARKERS, save_figure
 from property_functions import FLUID_CO2, kjkg, kjkgk, mpa
 
 
@@ -29,18 +30,18 @@ def plot_pressure_curves(df: pd.DataFrame, output_dir: Path) -> None:
 
     plots = [
         ("COP", "COP [-]", "cop_vs_pressao.png"),
-        ("T2_C", "Temperatura de descarga [degC]", "temperatura_descarga_vs_pressao.png"),
-        ("m_CO2_kg_s", "Vazao de CO2 [kg/s]", "vazao_co2_vs_pressao.png"),
-        ("T3_C", "Temperatura de saida do gas cooler [degC]", "t3_vs_pressao.png"),
+        ("T2_C", r"Compressor discharge temperature [$^{\circ}$C]", "temperatura_descarga_vs_pressao.png"),
+        ("m_CO2_kg_s", r"Carbon dioxide mass flow rate [kg s$^{-1}$]", "vazao_co2_vs_pressao.png"),
+        ("T3_C", r"Gas cooler outlet temperature [$^{\circ}$C]", "t3_vs_pressao.png"),
     ]
     for column, ylabel, filename in plots:
         fig, ax = plt.subplots(figsize=(8, 5))
         ax.plot(valid["P_high_MPa"], valid[column], marker="o", linewidth=1.6)
-        ax.set_xlabel("Pressao alta [MPa]")
+        ax.set_xlabel("High-side pressure [MPa]")
         ax.set_ylabel(ylabel)
         ax.grid(True, alpha=0.3)
         fig.tight_layout()
-        fig.savefig(output_dir / filename, dpi=160)
+        save_figure(fig, output_dir / filename)
         plt.close(fig)
 
 
@@ -59,11 +60,11 @@ def plot_gas_cooler_TQ(result: dict, output_dir: Path) -> None:
     p_high_mpa = float(result["P_high"]) / 1e6
     cop = float(result.get("COP", np.nan))
 
-    co2_color = "#0f6fb8"
-    water_color = "#e76f2e"
-    pinch_color = "#c62828"
-    fill_color = "#9ecae1"
-    grid_color = "#d3d7dc"
+    co2_color = COLORS[0]
+    water_color = COLORS[1]
+    pinch_color = COLORS[2]
+    fill_color = COLORS[3]
+    grid_color = COLORS[3]
 
     fig, (ax, ax_dt) = plt.subplots(
         2,
@@ -75,14 +76,15 @@ def plot_gas_cooler_TQ(result: dict, output_dir: Path) -> None:
     fig.patch.set_facecolor("white")
 
     ax.set_title(
-        f"Perfil T-Q do gas cooler | P alta = {p_high_mpa:.2f} MPa | COP = {cop:.2f}",
+        "Gas cooler temperature-heat transfer profile\n"
+        f"High-side pressure = {p_high_mpa:.2f} MPa; coefficient of performance = {cop:.2f}",
         fontsize=12,
         fontweight="bold",
         pad=12,
     )
-    ax.fill_between(q_fraction, t_water, t_co2, color=fill_color, alpha=0.18, label="Diferenca de temperatura")
-    ax.plot(q_fraction, t_co2, color=co2_color, label="CO$_2$", linewidth=2.7, solid_capstyle="round")
-    ax.plot(q_fraction, t_water, color=water_color, label="Agua/vapor", linewidth=2.7, solid_capstyle="round")
+    ax.fill_between(q_fraction, t_water, t_co2, color=fill_color, alpha=0.18, label="Temperature difference")
+    ax.plot(q_fraction, t_co2, color=co2_color, label="Carbon dioxide", linewidth=2.7, solid_capstyle="round")
+    ax.plot(q_fraction, t_water, color=water_color, linestyle="--", label="Water/steam", linewidth=2.7, solid_capstyle="round")
     ax.vlines(pinch, t_water_pinch, t_co2_pinch, color=pinch_color, linewidth=1.5)
     ax.scatter([pinch, pinch], [t_co2_pinch, t_water_pinch], color=pinch_color, s=42, zorder=5)
     ax.annotate(
@@ -92,7 +94,7 @@ def plot_gas_cooler_TQ(result: dict, output_dir: Path) -> None:
         arrowprops={"arrowstyle": "<->", "color": pinch_color, "linewidth": 1.5},
     )
     ax.annotate(
-        f"Pinch\n$\\Delta T_{{min}}$ = {min_delta_t:.2f} K",
+        f"Pinch point\n$\\Delta T_{{\\mathrm{{min}}}}$ = {min_delta_t:.2f} K",
         xy=(pinch, 0.5 * (t_co2_pinch + t_water_pinch)),
         xycoords="data",
         xytext=(0.62, 0.38),
@@ -100,14 +102,14 @@ def plot_gas_cooler_TQ(result: dict, output_dir: Path) -> None:
         ha="left",
         va="center",
         fontsize=10,
-        color="#222222",
-        bbox={"boxstyle": "round,pad=0.35", "facecolor": "white", "edgecolor": "#dddddd", "alpha": 0.96},
+        color=COLORS[7],
+        bbox={"boxstyle": "round,pad=0.35", "facecolor": "white", "edgecolor": COLORS[3], "alpha": 0.96},
         arrowprops={"arrowstyle": "->", "color": pinch_color, "linewidth": 1.2},
     )
-    ax.set_ylabel("Temperatura [degC]")
-    ax.legend(loc="upper left", frameon=True, facecolor="white", edgecolor="#dddddd", framealpha=0.96)
+    ax.set_ylabel(r"Temperature [$^{\circ}$C]")
+    ax.legend(loc="upper left", frameon=True, facecolor="white", edgecolor=COLORS[3], framealpha=0.96)
 
-    ax_dt.plot(q_fraction, delta_t, color="#4b5563", linewidth=2.0)
+    ax_dt.plot(q_fraction, delta_t, color=COLORS[4], linewidth=2.0)
     ax_dt.axhline(profile["min_deltaT_K"], color=pinch_color, linestyle="--", linewidth=1.3)
     ax_dt.scatter([pinch], [min_delta_t], color=pinch_color, s=36, zorder=5)
     ax_dt.annotate(
@@ -119,8 +121,8 @@ def plot_gas_cooler_TQ(result: dict, output_dir: Path) -> None:
         fontsize=9,
         fontweight="bold",
     )
-    ax_dt.set_ylabel("$\\Delta T$ [K]")
-    ax_dt.set_xlabel("Calor transferido acumulado, $Q/Q_{total}$")
+    ax_dt.set_ylabel("Temperature\ndifference [K]")
+    ax_dt.set_xlabel(r"Cumulative heat transfer fraction, $Q/Q_{\mathrm{total}}$ [-]")
     ax_dt.set_xlim(0.0, 1.0)
     ax_dt.set_xticks(np.linspace(0.0, 1.0, 6))
     ax_dt.set_xticklabels(["0%", "20%", "40%", "60%", "80%", "100%"])
@@ -130,25 +132,25 @@ def plot_gas_cooler_TQ(result: dict, output_dir: Path) -> None:
         axis.grid(True, color=grid_color, linewidth=0.8, alpha=0.75)
         axis.spines["top"].set_visible(False)
         axis.spines["right"].set_visible(False)
-        axis.spines["left"].set_color("#9aa0a6")
-        axis.spines["bottom"].set_color("#9aa0a6")
+        axis.spines["left"].set_color(COLORS[6])
+        axis.spines["bottom"].set_color(COLORS[6])
 
     fig.subplots_adjust(top=0.90, hspace=0.08)
-    fig.savefig(output_dir / "tq_gas_cooler_otimo.png", dpi=220)
+    save_figure(fig, output_dir / "tq_gas_cooler_otimo.png")
     plt.close(fig)
 
 
 def plot_ihx_profile(result: dict, output_dir: Path) -> None:
     profile = ihx_profile(result)
     fig, ax = plt.subplots(figsize=(8, 5))
-    ax.plot(profile["Q_fraction"], profile["T_hot_C"], label="Lado quente: 3 -> 4", linewidth=2)
-    ax.plot(profile["Q_fraction"], profile["T_cold_C"], label="Lado frio: 1 -> 6", linewidth=2)
-    ax.set_xlabel("Fracao do calor transferido [-]")
-    ax.set_ylabel("Temperatura [degC]")
+    ax.plot(profile["Q_fraction"], profile["T_hot_C"], label="Hot side: 3 -> 4", linewidth=2)
+    ax.plot(profile["Q_fraction"], profile["T_cold_C"], linestyle="--", label="Cold side: 1 -> 6", linewidth=2)
+    ax.set_xlabel("Heat transfer fraction [-]")
+    ax.set_ylabel(r"Temperature [$^{\circ}$C]")
     ax.grid(True, alpha=0.3)
     ax.legend()
     fig.tight_layout()
-    fig.savefig(output_dir / "perfil_ihx_otimo.png", dpi=160)
+    save_figure(fig, output_dir / "perfil_ihx_otimo.png")
     plt.close(fig)
 
 
@@ -228,27 +230,27 @@ def _finish_phase_axis(ax: plt.Axes, title: str, xlabel: str) -> None:
     ax.set_xlabel(xlabel)
     ax.set_yscale("log")
     ax.set_facecolor("#fbfbfa")
-    ax.grid(True, which="major", color="#cfd4da", linewidth=0.8, alpha=0.7)
-    ax.grid(True, which="minor", color="#d9dde2", linewidth=0.5, alpha=0.45)
+    ax.grid(True, which="major", color=COLORS[3], linewidth=0.8, alpha=0.7)
+    ax.grid(True, which="minor", color=COLORS[3], linewidth=0.5, alpha=0.45)
     ax.spines["top"].set_visible(False)
     ax.spines["right"].set_visible(False)
-    ax.spines["left"].set_color("#9aa0a6")
-    ax.spines["bottom"].set_color("#9aa0a6")
+    ax.spines["left"].set_color(COLORS[6])
+    ax.spines["bottom"].set_color(COLORS[6])
     ax.margins(x=0.06, y=0.14)
 
 
-def _cycle_segment_styles() -> list[tuple[int, int, str, str, str]]:
+def _cycle_segment_styles() -> list[tuple[int, int, str, str, str | tuple]]:
     return [
-        (1, 2, "Compressor", "#b3261e", "-"),
-        (2, 3, "Gas cooler", "#0f6fb8", "-"),
-        (3, 4, "IHX - lado quente", "#7b3fb2", "-"),
-        (4, 5, "Valvula", "#5f6368", ":"),
-        (5, 6, "Evaporador", "#188038", "-"),
-        (6, 1, "IHX - lado frio", "#d97706", "-"),
+        (1, 2, "Compressor", COLORS[2], "-."),
+        (2, 3, "Gas cooler", COLORS[0], "-"),
+        (3, 4, "IHX - hot side", COLORS[1], "--"),
+        (4, 5, "Expansion valve", COLORS[6], ":"),
+        (5, 6, "Evaporator", COLORS[4], LINESTYLES[4]),
+        (6, 1, "IHX - cold side", COLORS[5], LINESTYLES[5]),
     ]
 
 
-def _draw_cycle_segment(ax: plt.Axes, x0: float, y0: float, x1: float, y1: float, color: str, label: str, style: str) -> None:
+def _draw_cycle_segment(ax: plt.Axes, x0: float, y0: float, x1: float, y1: float, color: str, label: str, style: str | tuple) -> None:
     ax.plot([x0, x1], [y0, y1], color=color, linestyle=style, linewidth=2.4, label=label, solid_capstyle="round")
     f0, f1 = 0.43, 0.58
     xa = x0 + (x1 - x0) * f0
@@ -275,9 +277,9 @@ def _plot_phase_cycle_panel(
     state_offsets: dict[int, tuple[int, int]],
     show_ylabel: bool,
 ) -> None:
-    ax.fill_betweenx(dome["P_MPa"], dome[dome_liq_key], dome[dome_vap_key], color="#9aa0a6", alpha=0.08)
-    ax.plot(dome[dome_liq_key], dome["P_MPa"], color="#7a7f85", linewidth=1.15, label="Saturacao CO$_2$")
-    ax.plot(dome[dome_vap_key], dome["P_MPa"], color="#7a7f85", linewidth=1.15)
+    ax.fill_betweenx(dome["P_MPa"], dome[dome_liq_key], dome[dome_vap_key], color=COLORS[3], alpha=0.18)
+    ax.plot(dome[dome_liq_key], dome["P_MPa"], color=COLORS[6], linewidth=1.15, label="CO$_2$ saturation")
+    ax.plot(dome[dome_vap_key], dome["P_MPa"], color=COLORS[6], linewidth=1.15)
 
     cycle = _cycle_arrays(result)
     points = {
@@ -290,24 +292,26 @@ def _plot_phase_cycle_panel(
         _draw_cycle_segment(ax, x0, y0, x1, y1, color, label, style)
 
     for state, (x_value, pressure) in points.items():
-        ax.scatter([x_value], [pressure], s=42, facecolor="white", edgecolor="#222222", linewidth=1.1, zorder=5)
-    _annotate_cycle_states(ax, cycle, x_key, state_offsets, "#222222")
+        ax.scatter([x_value], [pressure], s=42, facecolor="white", edgecolor=COLORS[7], linewidth=1.1, zorder=5)
+    _annotate_cycle_states(ax, cycle, x_key, state_offsets, COLORS[7])
 
     _finish_phase_axis(ax, title, xlabel)
     if show_ylabel:
-        ax.set_ylabel("Pressao [MPa]")
+        ax.set_ylabel("Pressure [MPa]")
     else:
         ax.tick_params(axis="y", labelleft=False)
 
     ax.text(
         0.03,
         0.04,
-        f"P alta = {mpa(result['P_high']):.2f} MPa\nP baixa = {mpa(result['P_low']):.2f} MPa\nCOP = {result['COP']:.2f}",
+        f"High-side pressure = {mpa(result['P_high']):.2f} MPa\n"
+        f"Low-side pressure = {mpa(result['P_low']):.2f} MPa\n"
+        f"Coefficient of performance = {result['COP']:.2f}",
         transform=ax.transAxes,
         ha="left",
         va="bottom",
         fontsize=9,
-        bbox={"boxstyle": "round,pad=0.35", "facecolor": "white", "edgecolor": "#dddddd", "alpha": 0.95},
+        bbox={"boxstyle": "round,pad=0.35", "facecolor": "white", "edgecolor": COLORS[3], "alpha": 0.95},
     )
 
 
@@ -322,7 +326,7 @@ def plot_ph_ps_extreme_pressures(results: list[dict], output_dir: Path) -> None:
 
     ph_offsets = {1: (0, -17), 2: (12, 8), 3: (0, 16), 4: (0, 16), 5: (0, -17), 6: (0, 16)}
     ps_offsets = {1: (0, -17), 2: (12, 8), 3: (0, 16), 4: (0, 16), 5: (0, -17), 6: (0, 16)}
-    panel_titles = ["Menor pressao alta valida", "Maior pressao alta valida"]
+    panel_titles = ["Lowest valid high-side pressure", "Highest valid high-side pressure"]
 
     fig, axes = plt.subplots(1, len(selected), figsize=(13.2, 5.9), sharey=True)
     axes = np.atleast_1d(axes)
@@ -335,16 +339,16 @@ def plot_ph_ps_extreme_pressures(results: list[dict], output_dir: Path) -> None:
             "h_kJ_kg",
             "h_liq",
             "h_vap",
-            "Entalpia [kJ/kg]",
+            r"Specific enthalpy [kJ kg$^{-1}$]",
             panel_titles[idx],
             ph_offsets,
             idx == 0,
         )
     handles, labels = axes[0].get_legend_handles_labels()
-    fig.suptitle("Diagrama P-h do CO$_2$ com componentes do ciclo", fontsize=13, fontweight="bold", y=0.98)
-    fig.legend(handles, labels, loc="lower center", ncol=4, frameon=True, facecolor="white", edgecolor="#dddddd")
+    fig.suptitle("Carbon dioxide pressure-enthalpy diagram with cycle components", fontsize=13, fontweight="bold", y=0.98)
+    fig.legend(handles, labels, loc="lower center", ncol=4, frameon=True, facecolor="white", edgecolor=COLORS[3])
     fig.tight_layout(rect=(0, 0.15, 1, 0.95))
-    fig.savefig(output_dir / "diagrama_ph_extremos_pressao.png", dpi=220)
+    save_figure(fig, output_dir / "diagrama_ph_extremos_pressao.png")
     plt.close(fig)
 
     fig, axes = plt.subplots(1, len(selected), figsize=(13.2, 5.9), sharey=True)
@@ -358,16 +362,16 @@ def plot_ph_ps_extreme_pressures(results: list[dict], output_dir: Path) -> None:
             "s_kJ_kgK",
             "s_liq",
             "s_vap",
-            "Entropia [kJ/(kg K)]",
+            r"Specific entropy [kJ kg$^{-1}$ K$^{-1}$]",
             panel_titles[idx],
             ps_offsets,
             idx == 0,
         )
     handles, labels = axes[0].get_legend_handles_labels()
-    fig.suptitle("Diagrama P-s do CO$_2$ com componentes do ciclo", fontsize=13, fontweight="bold", y=0.98)
-    fig.legend(handles, labels, loc="lower center", ncol=4, frameon=True, facecolor="white", edgecolor="#dddddd")
+    fig.suptitle("Carbon dioxide pressure-entropy diagram with cycle components", fontsize=13, fontweight="bold", y=0.98)
+    fig.legend(handles, labels, loc="lower center", ncol=4, frameon=True, facecolor="white", edgecolor=COLORS[3])
     fig.tight_layout(rect=(0, 0.15, 1, 0.95))
-    fig.savefig(output_dir / "diagrama_ps_extremos_pressao.png", dpi=220)
+    save_figure(fig, output_dir / "diagrama_ps_extremos_pressao.png")
     plt.close(fig)
 
 
@@ -386,16 +390,16 @@ def plot_ph_ps_optimum(result: dict, output_dir: Path) -> None:
         "h_kJ_kg",
         "h_liq",
         "h_vap",
-        "Entalpia [kJ/kg]",
-        "Ponto otimo",
+        r"Specific enthalpy [kJ kg$^{-1}$]",
+        "Optimum operating point",
         state_offsets,
         True,
     )
     handles, labels = ax.get_legend_handles_labels()
-    fig.suptitle("Diagrama P-h do CO$_2$ no ponto otimo", fontsize=13, fontweight="bold", y=0.98)
-    fig.legend(handles, labels, loc="lower center", ncol=4, frameon=True, facecolor="white", edgecolor="#dddddd")
+    fig.suptitle("Carbon dioxide pressure-enthalpy diagram at optimum operation", fontsize=13, fontweight="bold", y=0.98)
+    fig.legend(handles, labels, loc="lower center", ncol=4, frameon=True, facecolor="white", edgecolor=COLORS[3])
     fig.tight_layout(rect=(0, 0.18, 1, 0.93))
-    fig.savefig(output_dir / "diagrama_ph_otimo.png", dpi=220)
+    save_figure(fig, output_dir / "diagrama_ph_otimo.png")
     plt.close(fig)
 
     fig, ax = plt.subplots(figsize=(8.0, 5.9))
@@ -407,28 +411,34 @@ def plot_ph_ps_optimum(result: dict, output_dir: Path) -> None:
         "s_kJ_kgK",
         "s_liq",
         "s_vap",
-        "Entropia [kJ/(kg K)]",
-        "Ponto otimo",
+        r"Specific entropy [kJ kg$^{-1}$ K$^{-1}$]",
+        "Optimum operating point",
         state_offsets,
         True,
     )
     handles, labels = ax.get_legend_handles_labels()
-    fig.suptitle("Diagrama P-s do CO$_2$ no ponto otimo", fontsize=13, fontweight="bold", y=0.98)
-    fig.legend(handles, labels, loc="lower center", ncol=4, frameon=True, facecolor="white", edgecolor="#dddddd")
+    fig.suptitle("Carbon dioxide pressure-entropy diagram at optimum operation", fontsize=13, fontweight="bold", y=0.98)
+    fig.legend(handles, labels, loc="lower center", ncol=4, frameon=True, facecolor="white", edgecolor=COLORS[3])
     fig.tight_layout(rect=(0, 0.18, 1, 0.93))
-    fig.savefig(output_dir / "diagrama_ps_otimo.png", dpi=220)
+    save_figure(fig, output_dir / "diagrama_ps_otimo.png")
     plt.close(fig)
 
 
 def plot_sensitivity(curves: dict[float, pd.DataFrame], output_dir: Path) -> None:
     fig, ax = plt.subplots(figsize=(8, 5))
-    for eps, df in curves.items():
+    for idx, (eps, df) in enumerate(curves.items()):
         valid = _valid(df)
-        ax.plot(valid["P_high_MPa"], valid["COP"], marker="o", linewidth=1.3, label=f"epsilon={eps:.2f}")
-    ax.set_xlabel("Pressao alta [MPa]")
-    ax.set_ylabel("COP [-]")
+        style_idx = idx % len(COLORS)
+        ax.plot(
+            valid["P_high_MPa"], valid["COP"], color=COLORS[style_idx],
+            marker=MARKERS[style_idx], linestyle=LINESTYLES[style_idx],
+            markevery=max(1, len(valid) // 12), markeredgecolor="black",
+            markeredgewidth=0.7, linewidth=1.3, label=f"{eps:.2f}",
+        )
+    ax.set_xlabel("High-side pressure [MPa]")
+    ax.set_ylabel("Heating coefficient of performance [-]")
     ax.grid(True, alpha=0.3)
-    ax.legend()
+    ax.legend(title="Internal heat exchanger\neffectiveness [-]")
     fig.tight_layout()
-    fig.savefig(output_dir / "sensibilidade_ihx_cop_vs_pressao.png", dpi=160)
+    save_figure(fig, output_dir / "sensibilidade_ihx_cop_vs_pressao.png")
     plt.close(fig)

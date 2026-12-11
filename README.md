@@ -35,6 +35,19 @@ Os resultados sao salvos em `outputs/`, incluindo:
 - `diagrama_ps_extremos_pressao.png`
 - `sensibilidade_ihx.csv`, quando `--sensitivity` e usado
 
+## Paleta dos graficos
+
+Os graficos principais e de validacao usam a paleta Hp-DAC, centralizada em
+`plotstyle.py`: `#14304A`, `#6C8FA8`, `#8C3A26`, `#B4C0C8`, `#2C3E4C`,
+`#A39A6B`, `#767676` e `#000000`. O ferrugem destaca o pinch e o compressor;
+nos graficos de validacao, curvas e pontos da mesma condicao compartilham a cor.
+Marcadores e estilos de linha ajudam a distinguir as series em escala de cinza.
+Cada figura e exportada em PNG de 600 dpi e PDF vetorial, em `outputs/` ou
+`outputs/validation/`.
+Titulos, eixos, legendas e anotacoes dos graficos sao escritos em ingles.
+Os eixos usam os nomes completos das grandezas e unidades com expoentes
+negativos, como `kg s^-1`, `kJ kg^-1` e `kJ kg^-1 K^-1`.
+
 ## Hipoteses adotadas
 
 - Perdas de pressao e perdas de calor para o ambiente sao desprezadas.

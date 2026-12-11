@@ -24,6 +24,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 import cycle_model as cm
+from plotstyle import COLORS, LINESTYLES, MARKERS, save_figure
 from property_functions import FLUID_WATER, props
 
 
@@ -121,18 +122,25 @@ def plot_overlay(model: pd.DataFrame, exp: pd.DataFrame, figure: str, filename: 
     model_fig = model[(model["figure"] == figure) & (model["valid"] == True)].copy()  # noqa: E712
     exp_fig = exp[exp["figure"] == figure].copy()
 
+    case_ids = sorted(set(model_fig["case_id"]) | set(exp_fig["case_id"]))
+    series_index = {case_id: idx % len(COLORS) for idx, case_id in enumerate(case_ids)}
     for case_id, group in model_fig.groupby("case_id"):
         group = group.sort_values("P_high_MPa")
-        label = model_label(case_id, prefix="Modelo")
-        ax.plot(group["P_high_MPa"], group["COP"], linewidth=1.8, label=label)
+        label = model_label(case_id, prefix="Model")
+        idx = series_index[case_id]
+        ax.plot(
+            group["P_high_MPa"], group["COP"], color=COLORS[idx],
+            linestyle=LINESTYLES[idx], linewidth=1.8, label=label,
+        )
 
-    markers = ["o", "s", "^", "D", "X", "P"]
-    for idx, (case_id, group) in enumerate(exp_fig.groupby("case_id")):
+    for case_id, group in exp_fig.groupby("case_id"):
         label = model_label(case_id, prefix="Experimental")
+        idx = series_index[case_id]
         ax.scatter(
             group["P_high_MPa"],
             group["COP_exp"],
-            marker=markers[idx % len(markers)],
+            color=COLORS[idx],
+            marker=MARKERS[idx],
             s=58,
             edgecolor="black",
             linewidth=0.6,
@@ -140,20 +148,25 @@ def plot_overlay(model: pd.DataFrame, exp: pd.DataFrame, figure: str, filename: 
             zorder=5,
         )
 
-    ax.set_xlabel("Pressao alta / descarga [MPa]")
-    ax.set_ylabel("COP de aquecimento [-]")
-    ax.set_title("Modelo principal com pontos experimentais sobrepostos")
+    ax.set_xlabel("Discharge pressure [MPa]")
+    ax.set_ylabel("Heating coefficient of performance [-]")
+    ax.set_title("Heating performance: model and experimental data")
     ax.grid(True, alpha=0.3)
     ax.legend(fontsize=8, ncols=2)
     fig.tight_layout()
-    fig.savefig(OUTPUT_DIR / filename, dpi=170)
+    save_figure(fig, OUTPUT_DIR / filename)
     plt.close(fig)
 
 
 def model_label(case_id: str, prefix: str) -> str:
     for case in CASES:
         if case["case_id"] == case_id:
-            return f"{prefix}: agua {case['T_water_out_C']:g} C, evap {case['T_evap_C']:g} C"
+            return (
+                f"{prefix}: water outlet {case['T_water_out_C']:g} "
+                r"$^{\circ}$C, "
+                f"evaporation {case['T_evap_C']:g} "
+                r"$^{\circ}$C"
+            )
     return f"{prefix}: {case_id}"
 
 
